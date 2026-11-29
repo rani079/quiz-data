@@ -14,7 +14,7 @@ const PAGE_SIZE = 15;
 const CONFIG = {
   chatSelector: null,
   inputSelector: null,
-  github: { owner: 'rani079', repo: 'quiz-data', branch: 'main', basePath: 'txt' }
+  github: { owner: 'rani079', repo: 'quiz-data', branch: 'repair/events-content-2026-11-29', basePath: 'txt' }
 };
 
 const GAMES = [
@@ -31,7 +31,7 @@ const GAMES = [
   { key:"رتب الأحداث", title:"رتب الأحداث", eventGame:true, textGame:true, dataFile:"رتب الأحداث.txt", intro:"رتب العناصر بالترتيب الصحيح", emoji:"🗓️" },
   { key:"شفرة الإيموجي", title:"شفرة الإيموجي", eventGame:true, textGame:true, dataFile:"شفرة الإيموجي.txt", intro:"فك الشفرة واكتشف الكلمة", emoji:"🧩" },
   { key:"اقلب الحروف", title:"اقلب الحروف", eventGame:true, textGame:true, dataFile:"اقلب الحروف.txt", intro:"اقرأ الكلمة بعد قلب ترتيب حروفها", emoji:"🔁" },
-  { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, textGame:true, dataFile:"الصورة الغامضة.txt", intro:"اكتشف الشيء من أوصافه", emoji:"🖼️" },
+  { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, imageFolders:["انمي","حيوانات","شخصيات","شعارات","فاكهة"], intro:"شاهد الصورة وخمّن ما الذي يظهر فيها", emoji:"🖼️" },
   { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" }
 ];
 
@@ -349,6 +349,31 @@ async function ghListCustom(owner, repo, branch, path) {
 }
 
 // ═══════════ محركات التحليل ═══════════
+function formatEventQuestion(game, value) {
+  let q = String(value ?? '').replace(/\r/g, '').trim();
+  if (!q) return '';
+  // اسم المسابقة يظهر في سطر مستقل؛ نحذف تكراره إذا بدأ به نص السؤال.
+  const labels = {
+    'كلمة السر': /^كلمة السر\s*[:：-]\s*/u,
+    'الدخيل': /^(?:حدد الدخيل|الدخيل)\s*[:：-]\s*/u,
+    'الحروف المتفجرة': /^الحروف المتفجرة\s*[:：-]\s*/u,
+    'من أنا': /^(?:من أنا؟|من أنا)\s*[:：-]\s*/u,
+    'الكلمة الناقصة': /^الكلمة الناقصة\s*[:：-]\s*/u,
+    'المحقق': /^(?:ملف المحقق|تحقيق جديد|المحقق)\s*[:：-]\s*/u,
+    'ممنوع تقول': /^ممنوع تقول\s*[:：-]\s*/u,
+    'الرقم المفقود': /^الرقم المفقود\s*[:：-]\s*/u,
+    'صح أم فخ': /^صح أم فخ\s*[:：-]\s*/u,
+    'الرابط الخفي': /^الرابط الخفي\s*[:：-]\s*/u,
+    'رتب الأحداث': /^رتب الأحداث\s*[:：-]\s*/u,
+    'شفرة الإيموجي': /^شفرة الإيموجي\s*[:：-]\s*/u,
+    'اقلب الحروف': /^اقلب الحروف\s*[:：-]\s*/u,
+    'الصورة الغامضة': /^الصورة الغامضة\s*[:：-]\s*/u,
+    'تحدي العشر ثواني': /^(?:⏱️?\s*)?تحدي العشر ثواني\s*[:：-]\s*/u
+  };
+  if (labels[game]) q = q.replace(labels[game], '').trim();
+  return q;
+}
+
 function parseTextQuestions(src, key) {
   const items = [];
   for (const [i, line] of String(src).split(/\r?\n/).entries()) {
@@ -632,6 +657,33 @@ function generateLocal(mode) {
 
 // ═══════════ تحميل أسئلة الفعاليات من مجلد GitHub فقط ═══════════
 async function loadEventQuestions(game) {
+  // الصورة الغامضة: 40 صورة عشوائية من كل مجلد، بإجمالي 200 صورة فعلية.
+  if (Array.isArray(game?.imageFolders) && game.imageFolders.length) {
+    const groups = await Promise.all(game.imageFolders.map(async folder => {
+      const files = await ghListDir(folder, true);
+      if (!Array.isArray(files)) throw new Error(`تعذر قراءة مجلد الصور: ${folder}`);
+      const images = files.filter(f =>
+        f.type === 'file' &&
+        /\.(?:jpg|jpeg|png|gif|webp|bmp)$/i.test(f.name) &&
+        f.download_url
+      );
+      if (images.length < 40) throw new Error(`مجلد ${folder} لا يحتوي 40 صورة صالحة`);
+      return shuffleArray(images).slice(0, 40).map(f => {
+        const answer = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          key: folder + '/' + f.name,
+          isImage: true,
+          url: f.download_url,
+          answer,
+          accepted: [...new Set(ansForms(answer))],
+          correctDisplay: answer
+        };
+      });
+    }));
+    const imageQuestions = groups.flat();
+    if (imageQuestions.length !== 200) throw new Error(`تم تحميل ${imageQuestions.length} صورة بدلاً من 200`);
+    return shuffleArray(imageQuestions);
+  }
   if (!game?.dataFile) throw new Error('ملف أسئلة الفعالية غير محدد');
   const src = await ghFetchText(`فعاليات/${game.dataFile}`);
   const parsed = parseTextQuestions(src, `event:${game.key}`);
@@ -1044,9 +1096,9 @@ async function startRound() {
     await sleep(1500);
     activeQ = questions[qIdx++];
     if (activeQ.isImage && activeQ.url) { await changeAvatar(activeQ.url); await sleep(1500); }
-    const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-    const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-    await send(`${currentGame.emoji||'🎯'} ${intro}\n${body}`);
+    const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+
+    await send(`${currentGame.emoji||'🎯'} ${currentGame.title}\n${body}`);
     questionStartTime = Date.now();
     armQuestionTimer();
     setStatus(`السؤال ${qIdx}/${questions.length}`); updateProgress();
@@ -1078,9 +1130,9 @@ async function nextQuestion() {
   if (qIdx >= questions.length) return stopRound('انتهت الأسئلة 🎉');
   activeQ = questions[qIdx++]; wrongCount = 0;
   if (activeQ.isImage && activeQ.url) { await changeAvatar(activeQ.url); await sleep(1500); }
-  const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-  const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-  await send(`${currentGame.emoji||'🎯'} ${intro}\n${body}`);
+  const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+
+  await send(`${currentGame.emoji||'🎯'} ${currentGame.title}\n${body}`);
   questionStartTime = Date.now();
   armQuestionTimer();
   setStatus(`السؤال ${qIdx}/${questions.length}`); updateProgress();
@@ -1101,35 +1153,126 @@ async function showFinalResults() {
 
 // ═══════════ صورة البوت ═══════════
 let originalAvatar = null;
-async function changeAvatar(url) {
+let originalAvatarFile = null;
+let avatarBackupCaptured = false;
+let avatarChangeInProgress = false;
+let avatarRestorePromise = null;
+
+async function captureOriginalAvatar() {
+  if (avatarBackupCaptured) return originalAvatarFile || originalAvatar;
+  // لا نلتقط صور أعضاء الغرفة؛ نبحث فقط عن صورة حساب المستخدم نفسه.
+  const selectors = ['#mypic img', '#mypic', '#userpic img', '.profile-pic img'];
+  let source = '';
+  for (const selector of selectors) {
+    const el = document.querySelector(selector);
+    if (!el) continue;
+    source = el.currentSrc || el.src || el.getAttribute?.('src') ||
+      (getComputedStyle(el).backgroundImage || '').replace(/^url\(["']?|["']?\)$/g, '');
+    if (source && source !== 'none' && !source.startsWith('data:image/svg')) break;
+    source = '';
+  }
+  if (!source) {
+    console.warn('تعذر العثور على صورة الحساب الأصلية؛ لن يتم استبدال النسخة الاحتياطية بصورة أخرى.');
+    return null;
+  }
+  originalAvatar = source;
   try {
-    if (!originalAvatar) {
-      const img = document.querySelector('#mypic img') || document.querySelector('.profile-pic img');
-      if (img) originalAvatar = img.src;
-    }
-    const res  = await fetch(url);
-    const blob = await res.blob();
-    if (!blob.type.startsWith('image/')) throw new Error('ليس صورة');
-    const file = new File([blob], 'avatar.png', { type: blob.type });
-    const orig = HTMLInputElement.prototype.click;
-    HTMLInputElement.prototype.click = function() {
-      if (this.type === 'file') {
-        const dt = new DataTransfer(); dt.items.add(file);
-        this.files = dt.files;
+    const response = await fetch(source, { cache:'no-store', credentials:'include' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('المصدر ليس ملف صورة');
+    originalAvatarFile = new File([blob], 'original-avatar.' + ((blob.type.split('/')[1] || 'png').replace('jpeg','jpg')), { type:blob.type });
+    avatarBackupCaptured = true;
+    console.info('تم حفظ نسخة فعلية من صورة الحساب الأصلية.');
+    return originalAvatarFile;
+  } catch (error) {
+    // احتفظ بالرابط كخطة احتياطية إن منع الموقع قراءة الصورة كملف.
+    console.warn('تعذر حفظ ملف الصورة الأصلي، سيتم الاحتفاظ بالرابط فقط:', error);
+    avatarBackupCaptured = true;
+    return source;
+  }
+}
+
+async function uploadAvatarFile(file) {
+  if (!file) throw new Error('ملف الصورة غير متوفر');
+  const inputClick = HTMLInputElement.prototype.click;
+  let intercepted = false;
+  const restoreClick = () => {
+    if (HTMLInputElement.prototype.click === hookedClick) HTMLInputElement.prototype.click = inputClick;
+  };
+  function hookedClick() {
+    if (this instanceof HTMLInputElement && this.type === 'file' && !intercepted) {
+      intercepted = true;
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        this.files = transfer.files;
         this.dispatchEvent(new Event('change', { bubbles:true }));
-        HTMLInputElement.prototype.click = orig;
-        return;
+      } finally {
+        restoreClick();
       }
-      orig.apply(this, arguments);
-    };
+      return;
+    }
+    return inputClick.apply(this, arguments);
+  }
+  HTMLInputElement.prototype.click = hookedClick;
+  try {
     if (typeof TH_PIC_USER_ROOM === 'function') TH_PIC_USER_ROOM('user');
     else if (typeof sendpic === 'function') sendpic();
-    setTimeout(() => { HTMLInputElement.prototype.click = orig; }, 3000);
-  } catch (e) { console.warn('فشل تغيير الصورة:', e); }
+    else throw new Error('واجهة تغيير صورة الحساب غير متاحة');
+    // انتظر معالجة واجهة اختيار الصورة ورفعها.
+    await sleep(1200);
+    if (!intercepted) throw new Error('لم يتم اعتراض نافذة اختيار الصورة؛ لم يتم رفع الصورة');
+    await sleep(3500);
+  } finally {
+    restoreClick();
+  }
 }
-function restoreAvatar() {
-  if (!originalAvatar) return;
-  changeAvatar(originalAvatar).finally(() => setTimeout(() => originalAvatar = null, 2000));
+
+async function changeAvatar(url) {
+  try {
+    // النسخة الاحتياطية تؤخذ قبل أول تغيير فقط وتبقى ثابتة طوال الجولة.
+    if (!avatarBackupCaptured) await captureOriginalAvatar();
+    const response = await fetch(url, { cache:'no-store' });
+    if (!response.ok) throw new Error('تعذر تحميل صورة السؤال');
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('ملف السؤال ليس صورة');
+    const file = new File([blob], 'quiz-avatar.' + ((blob.type.split('/')[1] || 'png').replace('jpeg','jpg')), { type:blob.type });
+    await uploadAvatarFile(file);
+  } catch (error) {
+    console.warn('فشل تغيير صورة البوت:', error);
+  }
+}
+
+async function restoreAvatar() {
+  if (avatarRestorePromise) return avatarRestorePromise;
+  if (!avatarBackupCaptured) return;
+  avatarRestorePromise = (async () => {
+    if (avatarChangeInProgress) return;
+    avatarChangeInProgress = true;
+    try {
+      let file = originalAvatarFile;
+      if (!file && originalAvatar) {
+        const response = await fetch(originalAvatar, { cache:'no-store', credentials:'include' });
+        if (!response.ok) throw new Error('تعذر استرجاع الصورة الأصلية من الرابط');
+        const blob = await response.blob();
+        if (!blob.type.startsWith('image/')) throw new Error('الرابط المحفوظ لا يعيد صورة');
+        file = new File([blob], 'original-avatar.png', { type:blob.type });
+      }
+      if (!file) throw new Error('لا توجد نسخة احتياطية للصورة الأصلية');
+      await uploadAvatarFile(file);
+      console.info('تم إرسال صورة الحساب الأصلية للاستعادة.');
+    } catch (error) {
+      console.error('فشل استرجاع صورة الحساب الأصلية:', error);
+    } finally {
+      avatarChangeInProgress = false;
+      avatarBackupCaptured = false;
+      originalAvatar = null;
+      originalAvatarFile = null;
+      avatarRestorePromise = null;
+    }
+  })();
+  return avatarRestorePromise;
 }
 
 // ═══════════ معالجة الرسائل ═══════════
@@ -1148,25 +1291,6 @@ function getMsgText(node) {
 }
 function getUserName(row) { return row?.querySelector?.('.u-topic')?.textContent?.trim() || 'مجهول'; }
 
-function pickMessage(list) { return list[Math.floor(Math.random() * list.length)]; }
-function correctAnswerMessage(user, score, target) {
-  return pickMessage([
-    `🌟 إجابة صحيحة يا ${user}! برافو عليك 👏✨\n⭐ نقاطك: ${score}/${target}`,
-    `🎯 أصبت الهدف يا ${user}! إجابة ممتازة 💚\n🏅 ${score}/${target}`,
-    `💡 جواب سليم يا ${user}! سرعة وتركيز 🔥\n⭐ ${score}/${target}`,
-    `👏 كفو يا ${user}! إجابتك في محلها 🎉\n🏆 ${score}/${target}`,
-    `✅ صح لسانك يا ${user}! استمر بالتألق 🌟\n📊 ${score}/${target}`
-  ]);
-}
-function winnerMessage(user, score) {
-  return pickMessage([
-    `🏆👑 ألف ألف مبروك يا ${user}! تستاهل الفوز عن جدارة 🎉\n🌟 حسمت الجولة بـ ${score} نقطة!\n👏 تصفيق للبطل!`,
-    `🎊🎊 مبرووووك يا ${user}! أنت نجم الجولة ⭐\n🥇 حققت الفوز وجمعت ${score} نقطة بكل استحقاق!`,
-    `👑 بطلنا اليوم هو ${user}!\n🔥 أداء رائع وإجابات قوية، فوز مستحق بـ ${score} نقطة!\n🎉 مليون مبروك!`,
-    `🥳 تستاهل التتويج يا ${user}!\n🏆 أنهيت التحدي فائزاً بـ ${score} نقطة.\n🌹 مبارك الفوز وعقبال المزيد!`,
-    `🚀 يا سلام عليك يا ${user}! تفوقت على التحدي وخطفت اللقب 🏅\n🎉 مبروك الفوز بـ ${score} نقطة!`
-  ]);
-}
 function handleMessage(node) {
   if (!node?.classList) return;
   const row = node.closest?.('.mm') || node;
@@ -1197,11 +1321,11 @@ function handleMessage(node) {
     activeQ = null; wrongCount = 0; updateProgress();
     if (next >= targetScore) {
       finishRoundStats(user);
-      send(winnerMessage(user, next)).finally(() => {
+      send(`🏆 كہٰفہٰوو يا ${user}!\nفزت بالجولة بـ ${next} نقطة 🎉🔥`).finally(() => {
         answerLock = false; stopRound(null); showFinalResults();
       });
     } else {
-      send(correctAnswerMessage(user, next, targetScore)).finally(() => {
+      send(`✅ كہٰفہٰوو يا ${user} 🎉🔥\n${next}/${targetScore}`).finally(() => {
         answerLock = false;
         setTimeout(() => running && nextQuestion(), gapSec * 1000);
       });
@@ -1211,9 +1335,8 @@ function handleMessage(node) {
     if (wrongCount >= 5) {
       wrongCount = 0;
       if (activeQ.isImage && activeQ.url) changeAvatar(activeQ.url);
-      const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-      const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-      send(`🔁 إعادة السؤال (5 أخطاء):\n${intro}\n${body}`);
+      const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+      send(`🔁 إعادة السؤال (5 أخطاء):\n${currentGame.title}\n${body}`);
     }
   }
 }
