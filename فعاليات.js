@@ -31,7 +31,7 @@ const GAMES = [
   { key:"رتب الأحداث", title:"رتب الأحداث", eventGame:true, textGame:true, dataFile:"رتب الأحداث.txt", intro:"رتب العناصر بالترتيب الصحيح", emoji:"🗓️" },
   { key:"شفرة الإيموجي", title:"شفرة الإيموجي", eventGame:true, textGame:true, dataFile:"شفرة الإيموجي.txt", intro:"فك الشفرة واكتشف الكلمة", emoji:"🧩" },
   { key:"اقلب الحروف", title:"اقلب الحروف", eventGame:true, textGame:true, dataFile:"اقلب الحروف.txt", intro:"اقرأ الكلمة بعد قلب ترتيب حروفها", emoji:"🔁" },
-  { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, textGame:true, dataFile:"الصورة الغامضة.txt", intro:"اكتشف الشيء من أوصافه", emoji:"🖼️" },
+  { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, imageFolders:["انمي","حيوانات","شخصيات","شعارات","فاكهة"], intro:"شاهد الصورة وخمّن ما الذي يظهر فيها", emoji:"🖼️" },
   { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" }
 ];
 
@@ -657,6 +657,33 @@ function generateLocal(mode) {
 
 // ═══════════ تحميل أسئلة الفعاليات من مجلد GitHub فقط ═══════════
 async function loadEventQuestions(game) {
+  // الصورة الغامضة: 40 صورة عشوائية من كل مجلد، بإجمالي 200 صورة فعلية.
+  if (Array.isArray(game?.imageFolders) && game.imageFolders.length) {
+    const groups = await Promise.all(game.imageFolders.map(async folder => {
+      const files = await ghListDir(folder, true);
+      if (!Array.isArray(files)) throw new Error(`تعذر قراءة مجلد الصور: ${folder}`);
+      const images = files.filter(f =>
+        f.type === 'file' &&
+        /\\.(?:jpg|jpeg|png|gif|webp|bmp)$/i.test(f.name) &&
+        f.download_url
+      );
+      if (images.length < 40) throw new Error(`مجلد ${folder} لا يحتوي 40 صورة صالحة`);
+      return shuffleArray(images).slice(0, 40).map(f => {
+        const answer = f.name.replace(/\\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          key: folder + '/' + f.name,
+          isImage: true,
+          url: f.download_url,
+          answer,
+          accepted: [...new Set(ansForms(answer))],
+          correctDisplay: answer
+        };
+      });
+    }));
+    const imageQuestions = groups.flat();
+    if (imageQuestions.length !== 200) throw new Error(`تم تحميل ${imageQuestions.length} صورة بدلاً من 200`);
+    return shuffleArray(imageQuestions);
+  }
   if (!game?.dataFile) throw new Error('ملف أسئلة الفعالية غير محدد');
   const src = await ghFetchText(`فعاليات/${game.dataFile}`);
   const parsed = parseTextQuestions(src, `event:${game.key}`);
