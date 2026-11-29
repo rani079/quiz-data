@@ -1153,78 +1153,126 @@ async function showFinalResults() {
 
 // ═══════════ صورة البوت ═══════════
 let originalAvatar = null;
-let avatarRestoreTimer = null;
+let originalAvatarFile = null;
+let avatarBackupCaptured = false;
 let avatarChangeInProgress = false;
+let avatarRestorePromise = null;
 
-function captureOriginalAvatar() {
-  if (originalAvatar) return originalAvatar;
-  const selectors = [
-    '#mypic img', '.profile-pic img', '#mypic',
-    '.profile-pic', '.u-pic img', '.u-pic',
-    '#userpic img', '.user-pic img', '.user-avatar img',
-    'img[alt*="profile" i]', 'img[alt*="avatar" i]'
-  ];
+async function captureOriginalAvatar() {
+  if (avatarBackupCaptured) return originalAvatarFile || originalAvatar;
+  // لا نلتقط صور أعضاء الغرفة؛ نبحث فقط عن صورة حساب المستخدم نفسه.
+  const selectors = ['#mypic img', '#mypic', '#userpic img', '.profile-pic img'];
+  let source = '';
   for (const selector of selectors) {
     const el = document.querySelector(selector);
     if (!el) continue;
-    const value = el.currentSrc || el.src ||
-      el.getAttribute?.('src') ||
+    source = el.currentSrc || el.src || el.getAttribute?.('src') ||
       (getComputedStyle(el).backgroundImage || '').replace(/^url\(["']?|["']?\)$/g, '');
-    if (value && value !== 'none' && !value.startsWith('data:image/svg')) {
-      originalAvatar = value;
-      break;
-    }
+    if (source && source !== 'none' && !source.startsWith('data:image/svg')) break;
+    source = '';
   }
-  return originalAvatar;
+  if (!source) {
+    console.warn('تعذر العثور على صورة الحساب الأصلية؛ لن يتم استبدال النسخة الاحتياطية بصورة أخرى.');
+    return null;
+  }
+  originalAvatar = source;
+  try {
+    const response = await fetch(source, { cache:'no-store', credentials:'include' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('المصدر ليس ملف صورة');
+    originalAvatarFile = new File([blob], 'original-avatar.' + ((blob.type.split('/')[1] || 'png').replace('jpeg','jpg')), { type:blob.type });
+    avatarBackupCaptured = true;
+    console.info('تم حفظ نسخة فعلية من صورة الحساب الأصلية.');
+    return originalAvatarFile;
+  } catch (error) {
+    // احتفظ بالرابط كخطة احتياطية إن منع الموقع قراءة الصورة كملف.
+    console.warn('تعذر حفظ ملف الصورة الأصلي، سيتم الاحتفاظ بالرابط فقط:', error);
+    avatarBackupCaptured = true;
+    return source;
+  }
+}
+
+async function uploadAvatarFile(file) {
+  if (!file) throw new Error('ملف الصورة غير متوفر');
+  const inputClick = HTMLInputElement.prototype.click;
+  let intercepted = false;
+  const restoreClick = () => {
+    if (HTMLInputElement.prototype.click === hookedClick) HTMLInputElement.prototype.click = inputClick;
+  };
+  function hookedClick() {
+    if (this instanceof HTMLInputElement && this.type === 'file' && !intercepted) {
+      intercepted = true;
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        this.files = transfer.files;
+        this.dispatchEvent(new Event('change', { bubbles:true }));
+      } finally {
+        restoreClick();
+      }
+      return;
+    }
+    return inputClick.apply(this, arguments);
+  }
+  HTMLInputElement.prototype.click = hookedClick;
+  try {
+    if (typeof TH_PIC_USER_ROOM === 'function') TH_PIC_USER_ROOM('user');
+    else if (typeof sendpic === 'function') sendpic();
+    else throw new Error('واجهة تغيير صورة الحساب غير متاحة');
+    // انتظر معالجة واجهة اختيار الصورة ورفعها.
+    await sleep(1200);
+    if (!intercepted) throw new Error('لم يتم اعتراض نافذة اختيار الصورة؛ لم يتم رفع الصورة');
+    await sleep(3500);
+  } finally {
+    restoreClick();
+  }
 }
 
 async function changeAvatar(url) {
-  if (!url) return;
   try {
-    // احفظ صورة الحساب الأصلية مرة واحدة قبل أول تغيير في المسابقة.
-    captureOriginalAvatar();
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('تعذر تحميل الصورة');
-    const blob = await res.blob();
-    if (!blob.type.startsWith('image/')) throw new Error('ليس صورة');
-    const file = new File([blob], 'avatar.png', { type: blob.type });
-    const inputClick = HTMLInputElement.prototype.click;
-    HTMLInputElement.prototype.click = function() {
-      if (this.type === 'file') {
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        this.files = dt.files;
-        this.dispatchEvent(new Event('change', { bubbles:true }));
-        HTMLInputElement.prototype.click = inputClick;
-        return;
-      }
-      inputClick.apply(this, arguments);
-    };
-    try {
-      if (typeof TH_PIC_USER_ROOM === 'function') TH_PIC_USER_ROOM('user');
-      else if (typeof sendpic === 'function') sendpic();
-      else throw new Error('واجهة تغيير صورة الحساب غير متاحة');
-    } finally {
-      setTimeout(() => { HTMLInputElement.prototype.click = inputClick; }, 3000);
-    }
-  } catch (e) {
-    console.warn('فشل تغيير الصورة:', e);
+    // النسخة الاحتياطية تؤخذ قبل أول تغيير فقط وتبقى ثابتة طوال الجولة.
+    if (!avatarBackupCaptured) await captureOriginalAvatar();
+    const response = await fetch(url, { cache:'no-store' });
+    if (!response.ok) throw new Error('تعذر تحميل صورة السؤال');
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('ملف السؤال ليس صورة');
+    const file = new File([blob], 'quiz-avatar.' + ((blob.type.split('/')[1] || 'png').replace('jpeg','jpg')), { type:blob.type });
+    await uploadAvatarFile(file);
+  } catch (error) {
+    console.warn('فشل تغيير صورة البوت:', error);
   }
 }
 
 async function restoreAvatar() {
-  if (!originalAvatar || avatarChangeInProgress) return;
-  avatarChangeInProgress = true;
-  if (avatarRestoreTimer) clearTimeout(avatarRestoreTimer);
-  const saved = originalAvatar;
-  try {
-    await changeAvatar(saved);
-    // اترك وقتاً لواجهة الشات حتى ترفع الصورة الأصلية وتحدّثها.
-    await sleep(3500);
-  } finally {
-    originalAvatar = null;
-    avatarChangeInProgress = false;
-  }
+  if (avatarRestorePromise) return avatarRestorePromise;
+  if (!avatarBackupCaptured) return;
+  avatarRestorePromise = (async () => {
+    if (avatarChangeInProgress) return;
+    avatarChangeInProgress = true;
+    try {
+      let file = originalAvatarFile;
+      if (!file && originalAvatar) {
+        const response = await fetch(originalAvatar, { cache:'no-store', credentials:'include' });
+        if (!response.ok) throw new Error('تعذر استرجاع الصورة الأصلية من الرابط');
+        const blob = await response.blob();
+        if (!blob.type.startsWith('image/')) throw new Error('الرابط المحفوظ لا يعيد صورة');
+        file = new File([blob], 'original-avatar.png', { type:blob.type });
+      }
+      if (!file) throw new Error('لا توجد نسخة احتياطية للصورة الأصلية');
+      await uploadAvatarFile(file);
+      console.info('تم إرسال صورة الحساب الأصلية للاستعادة.');
+    } catch (error) {
+      console.error('فشل استرجاع صورة الحساب الأصلية:', error);
+    } finally {
+      avatarChangeInProgress = false;
+      avatarBackupCaptured = false;
+      originalAvatar = null;
+      originalAvatarFile = null;
+      avatarRestorePromise = null;
+    }
+  })();
+  return avatarRestorePromise;
 }
 
 // ═══════════ معالجة الرسائل ═══════════
