@@ -3,11 +3,11 @@
 
 // ╔══════════════════════════════════════════════════════════╗
 // ║  🎉 فعاليات الشات v2.1.0 🔒                              ║
-// ║  • يعرض ويشغّل 15 مسابقة من مجلد txt/فعاليات فقط ║
+// ║  • يعرض ويشغّل 40 مسابقة من مجلد txt/فعاليات فقط ║
 // ║  • يحتوي كل ملف على 200 سؤال مختلف                  ║
 // ╚══════════════════════════════════════════════════════════╝
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const BRAND = 'فعاليات';
 const PAGE_SIZE = 15;
 
@@ -32,7 +32,32 @@ const GAMES = [
   { key:"شفرة الإيموجي", title:"شفرة الإيموجي", eventGame:true, textGame:true, dataFile:"شفرة الإيموجي.txt", intro:"فك الشفرة واكتشف الكلمة", emoji:"🧩" },
   { key:"اقلب الحروف", title:"اقلب الحروف", eventGame:true, textGame:true, dataFile:"اقلب الحروف.txt", intro:"اقرأ الكلمة بعد قلب ترتيب حروفها", emoji:"🔁" },
   { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, imageFolders:["انمي","حيوانات","شخصيات","شعارات","فاكهة"], intro:"شاهد الصورة وخمّن ما الذي يظهر فيها", emoji:"🖼️" },
-  { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" }
+  { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" },
+  { key:"مسرح الجريمة", title:"مسرح الجريمة", eventGame:true, textGame:true, dataFile:"مسرح الجريمة.txt", intro:"حل القضية من الأدلة", emoji:"🕵️" },
+  { key:"الكنز المفقود", title:"الكنز المفقود", eventGame:true, textGame:true, dataFile:"الكنز المفقود.txt", intro:"فك شفرات الخريطة وافتح الكنز", emoji:"🗝️" },
+  { key:"الرقم السري", title:"الرقم السري", eventGame:true, textGame:true, dataFile:"الرقم السري.txt", intro:"اكتشف الرقم من التلميحات", emoji:"🔢" },
+  { key:"أين تقع؟", title:"أين تقع؟", eventGame:true, textGame:true, dataFile:"أين تقع؟.txt", intro:"تعرف على المدن والدول", emoji:"🌍" },
+  { key:"تحدي الموسيقى", title:"تحدي الموسيقى", eventGame:true, textGame:true, dataFile:"تحدي الموسيقى.txt", intro:"اختبر معلومات الموسيقى", emoji:"🎵" },
+  { key:"فك الشفرة", title:"فك الشفرة", eventGame:true, textGame:true, dataFile:"فك الشفرة.txt", intro:"حوّل الرموز إلى كلمات", emoji:"📜" },
+  { key:"الحركة الذكية", title:"الحركة الذكية", eventGame:true, textGame:true, dataFile:"الحركة الذكية.txt", intro:"اختبر معرفتك بالشطرنج", emoji:"♟️" },
+  { key:"مشهد ناقص", title:"مشهد ناقص", eventGame:true, textGame:true, dataFile:"مشهد ناقص.txt", intro:"تعرف على الأفلام من أوصافها", emoji:"🎬" },
+  { key:"المختبر", title:"المختبر", eventGame:true, textGame:true, dataFile:"المختبر.txt", intro:"أسئلة علمية متنوعة", emoji:"🧪" },
+  { key:"تحدي الزمن", title:"تحدي الزمن", eventGame:true, textGame:true, dataFile:"تحدي الزمن.txt", intro:"حل مسائل ذهنية بسرعة", emoji:"⏱️" },
+  { key:"صائد الكلمات", title:"صائد الكلمات", eventGame:true, textGame:true, dataFile:"صائد الكلمات.txt", intro:"فك الحروف واكتشف الكلمات", emoji:"🔠" },
+  { key:"خدعة العقل", title:"خدعة العقل", eventGame:true, textGame:true, dataFile:"خدعة العقل.txt", intro:"اكتشف الأنماط المنطقية", emoji:"👁️" },
+  { key:"سر الطبخة", title:"سر الطبخة", eventGame:true, textGame:true, dataFile:"سر الطبخة.txt", intro:"تعرف على الأكلات ومكوناتها", emoji:"🍳" },
+  { key:"أثر الحيوان", title:"أثر الحيوان", eventGame:true, textGame:true, dataFile:"أثر الحيوان.txt", intro:"اكتشف الحيوان من صفاته", emoji:"🐾" },
+  { key:"خبير الملاعب", title:"خبير الملاعب", eventGame:true, textGame:true, dataFile:"خبير الملاعب.txt", intro:"اختبر معلوماتك الرياضية", emoji:"⚽" },
+  { key:"صاحب الظل", title:"صاحب الظل", eventGame:true, textGame:true, dataFile:"صاحب الظل.txt", intro:"اكتشف الشخصية من صفاتها", emoji:"🌑" },
+  { key:"الدومينو الحسابي", title:"الدومينو الحسابي", eventGame:true, textGame:true, dataFile:"الدومينو الحسابي.txt", intro:"أكمل تسلسل القطع", emoji:"🁣" },
+  { key:"الأبواب الثلاثة", title:"الأبواب الثلاثة", eventGame:true, textGame:true, dataFile:"الأبواب الثلاثة.txt", intro:"حل ألغاز الأبواب الثلاثة", emoji:"🚪" },
+  { key:"لغز التقويم", title:"لغز التقويم", eventGame:true, textGame:true, dataFile:"لغز التقويم.txt", intro:"تحديات الأيام والتواريخ", emoji:"📅" },
+  { key:"تحدي الذكاء", title:"تحدي الذكاء", eventGame:true, textGame:true, dataFile:"تحدي الذكاء.txt", intro:"ألغاز منطق واستنتاج", emoji:"🤖" },
+  { key:"علم أي دولة؟", title:"علم أي دولة؟", eventGame:true, textGame:true, dataFile:"علم أي دولة؟.txt", intro:"تعرف على الدول وأعلامها", emoji:"🚩" },
+  { key:"القطعة الناقصة", title:"القطعة الناقصة", eventGame:true, textGame:true, dataFile:"القطعة الناقصة.txt", intro:"أكمل النمط والعنصر الناقص", emoji:"🧩" },
+  { key:"رحلة عبر التاريخ", title:"رحلة عبر التاريخ", eventGame:true, textGame:true, dataFile:"رحلة عبر التاريخ.txt", intro:"اختبر معلومات التاريخ", emoji:"🏺" },
+  { key:"جرعة الحظ", title:"جرعة الحظ", eventGame:true, textGame:true, dataFile:"جرعة الحظ.txt", intro:"احسب مكونات الجرعات", emoji:"🧙" },
+  { key:"مطاردة القراصنة", title:"مطاردة القراصنة", eventGame:true, textGame:true, dataFile:"مطاردة القراصنة.txt", intro:"اتبع الإحداثيات إلى الكنز", emoji:"🏴‍☠️" }
 ];
 
 const EMOJI_MAP = {
@@ -782,7 +807,7 @@ async function showSummary() {
   const img = 0;
   const cus = 0;
   await send(`📊 ملخص مسابقات ${BRAND}:\n📝 المجموع: ${total}\n📄 نصية: ${txt} • 🖼️ صور: ${img} • ✨ مخصصة: ${cus}\n\n` +
-    `استخدم:\n!م — عرض المسابقات الـ15\n!قائمة — ملخص\n!قائمة1 — صفحة محددة`);
+    `استخدم:\n!م — عرض جميع المسابقات\n!قائمة — ملخص\n!قائمة1 — صفحة محددة`);
 }
 function makeHint(answer, n = 2) {
   const a = String(answer || '').trim();
@@ -1051,7 +1076,7 @@ async function refreshFromGitHub() {
     const items = await ghListDir('فعاليات');
     if (!Array.isArray(items)) throw new Error('استجابة مجلد فعاليات غير صالحة');
     const files = new Set(items.filter(it => it.type === 'file' && /\.txt$/i.test(it.name)).map(it => it.name));
-    const expected = new Set(GAMES.map(g => g.dataFile));
+    const expected = new Set(GAMES.map(g => g.dataFile).filter(Boolean));
     const missing = [...expected].filter(name => !files.has(name));
     if (missing.length) throw new Error('ملفات ناقصة: ' + missing.join('، '));
     availableKeys = new Set(GAMES.map(g => g.key));
