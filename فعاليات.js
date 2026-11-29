@@ -664,12 +664,12 @@ async function loadEventQuestions(game) {
       if (!Array.isArray(files)) throw new Error(`تعذر قراءة مجلد الصور: ${folder}`);
       const images = files.filter(f =>
         f.type === 'file' &&
-        /\\.(?:jpg|jpeg|png|gif|webp|bmp)$/i.test(f.name) &&
+        /\.(?:jpg|jpeg|png|gif|webp|bmp)$/i.test(f.name) &&
         f.download_url
       );
       if (images.length < 40) throw new Error(`مجلد ${folder} لا يحتوي 40 صورة صالحة`);
       return shuffleArray(images).slice(0, 40).map(f => {
-        const answer = f.name.replace(/\\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const answer = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
         return {
           key: folder + '/' + f.name,
           isImage: true,
