@@ -14,7 +14,7 @@ const PAGE_SIZE = 15;
 const CONFIG = {
   chatSelector: null,
   inputSelector: null,
-  github: { owner: 'rani079', repo: 'quiz-data', branch: 'main', basePath: 'txt' }
+  github: { owner: 'rani079', repo: 'quiz-data', branch: 'repair/events-content-2026-11-29', basePath: 'txt' }
 };
 
 const GAMES = [
@@ -349,6 +349,31 @@ async function ghListCustom(owner, repo, branch, path) {
 }
 
 // ═══════════ محركات التحليل ═══════════
+function formatEventQuestion(game, value) {
+  let q = String(value ?? '').replace(/\r/g, '').trim();
+  if (!q) return '';
+  // اسم المسابقة يظهر في سطر مستقل؛ نحذف تكراره إذا بدأ به نص السؤال.
+  const labels = {
+    'كلمة السر': /^كلمة السر\s*[:：-]\s*/u,
+    'الدخيل': /^(?:حدد الدخيل|الدخيل)\s*[:：-]\s*/u,
+    'الحروف المتفجرة': /^الحروف المتفجرة\s*[:：-]\s*/u,
+    'من أنا': /^(?:من أنا؟|من أنا)\s*[:：-]\s*/u,
+    'الكلمة الناقصة': /^الكلمة الناقصة\s*[:：-]\s*/u,
+    'المحقق': /^(?:ملف المحقق|تحقيق جديد|المحقق)\s*[:：-]\s*/u,
+    'ممنوع تقول': /^ممنوع تقول\s*[:：-]\s*/u,
+    'الرقم المفقود': /^الرقم المفقود\s*[:：-]\s*/u,
+    'صح أم فخ': /^صح أم فخ\s*[:：-]\s*/u,
+    'الرابط الخفي': /^الرابط الخفي\s*[:：-]\s*/u,
+    'رتب الأحداث': /^رتب الأحداث\s*[:：-]\s*/u,
+    'شفرة الإيموجي': /^شفرة الإيموجي\s*[:：-]\s*/u,
+    'اقلب الحروف': /^اقلب الحروف\s*[:：-]\s*/u,
+    'الصورة الغامضة': /^الصورة الغامضة\s*[:：-]\s*/u,
+    'تحدي العشر ثواني': /^(?:⏱️?\s*)?تحدي العشر ثواني\s*[:：-]\s*/u
+  };
+  if (labels[game]) q = q.replace(labels[game], '').trim();
+  return q;
+}
+
 function parseTextQuestions(src, key) {
   const items = [];
   for (const [i, line] of String(src).split(/\r?\n/).entries()) {
@@ -1044,9 +1069,9 @@ async function startRound() {
     await sleep(1500);
     activeQ = questions[qIdx++];
     if (activeQ.isImage && activeQ.url) { await changeAvatar(activeQ.url); await sleep(1500); }
-    const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-    const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-    await send(`${currentGame.emoji||'🎯'} ${intro}\n${body}`);
+    const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+
+    await send(`${currentGame.emoji||'🎯'} ${currentGame.title}\n${body}`);
     questionStartTime = Date.now();
     armQuestionTimer();
     setStatus(`السؤال ${qIdx}/${questions.length}`); updateProgress();
@@ -1078,9 +1103,9 @@ async function nextQuestion() {
   if (qIdx >= questions.length) return stopRound('انتهت الأسئلة 🎉');
   activeQ = questions[qIdx++]; wrongCount = 0;
   if (activeQ.isImage && activeQ.url) { await changeAvatar(activeQ.url); await sleep(1500); }
-  const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-  const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-  await send(`${currentGame.emoji||'🎯'} ${intro}\n${body}`);
+  const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+
+  await send(`${currentGame.emoji||'🎯'} ${currentGame.title}\n${body}`);
   questionStartTime = Date.now();
   armQuestionTimer();
   setStatus(`السؤال ${qIdx}/${questions.length}`); updateProgress();
@@ -1192,9 +1217,8 @@ function handleMessage(node) {
     if (wrongCount >= 5) {
       wrongCount = 0;
       if (activeQ.isImage && activeQ.url) changeAvatar(activeQ.url);
-      const intro = currentGame.intro || currentGame.prompt || currentGame.title;
-      const body  = activeQ.isImage ? '📸 (انظر لصورة البوت)' : activeQ.question;
-      send(`🔁 إعادة السؤال (5 أخطاء):\n${intro}\n${body}`);
+      const body = activeQ.isImage ? '📸 (انظر لصورة البوت)' : formatEventQuestion(currentGame.key, activeQ.question);
+      send(`🔁 إعادة السؤال (5 أخطاء):\n${currentGame.title}\n${body}`);
     }
   }
 }
