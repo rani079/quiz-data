@@ -2,12 +2,12 @@
 'use strict';
 
 // ╔══════════════════════════════════════════════════════════╗
-// ║  🎉 فعاليات الشات v2.1.2 🔒                              ║
+// ║  🎉 فعاليات الشات v2.1.3 🔒                              ║
 // ║  • يعرض ويشغّل 15 مسابقة من مجلد txt/فعاليات فقط ║
 // ║  • يحتوي كل ملف على 200 سؤال مختلف                  ║
 // ╚══════════════════════════════════════════════════════════╝
 
-const VERSION = '2.1.2';
+const VERSION = '2.1.3';
 const BRAND = 'فعاليات';
 const PAGE_SIZE = 15;
 
@@ -783,7 +783,7 @@ function refreshGameSelect() {
   const cur = currentGame.key;
   const visible = getPlayableGames();
   sel.innerHTML = visible.map(g =>
-    `<option value="${g.key}">${g.emoji||'🎯'} ${g.title}${g.custom ? ' ✨' : ''}</option>`
+    `<option value="${g.key}">${g.emoji || emojiFor(g.title)} ${g.title}${g.custom ? ' ✨' : ''}</option>`
   ).join('');
   if (visible.some(g => g.key === cur)) sel.value = cur;
   else if (visible[0]) { currentGame = visible[0]; sel.value = currentGame.key; }
@@ -800,7 +800,7 @@ function renderCustomList() {
   list.innerHTML = customs.map(g => `
     <div style="display:flex;gap:4px;align-items:center;padding:5px 6px;background:var(--cq-bg);border:1px solid var(--cq-border)33;border-radius:5px;font-size:10px;">
       <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${g.owner}/${g.repo}/${g.branch}/${g.path}">
-        ${g.emoji||'🎮'} <b>${g.title}</b>
+        ${g.emoji || emojiFor(g.title)} <b>${g.title}</b>
         <span style="opacity:0.55;">[${g.type}]</span>
       </span>
       <button class="cq-del-custom" data-key="${g.key}" style="background:#8b1a1a;color:#fff;border:none;padding:3px 7px;border-radius:4px;cursor:pointer;font-size:10px;">🗑️</button>
@@ -875,7 +875,7 @@ function renderPanel() {
 
       <label style="font-size:12px;">🎲 اللعبة:</label>
       <select id="cq-game" style="width:100%;padding:7px;margin:4px 0 10px;background:var(--cq-bg);color:var(--cq-text);border:1px solid var(--cq-border)55;border-radius:6px;font-family:inherit;">
-        ${getPlayableGames().map(g => `<option value="${g.key}">${g.emoji||'🎯'} ${g.title}${g.custom ? ' ✨' : ''}</option>`).join('')}
+        ${getPlayableGames().map(g => `<option value="${g.key}">${g.emoji || emojiFor(g.title)} ${g.title}${g.custom ? ' ✨' : ''}</option>`).join('')}
       </select>
       <label style="font-size:12px;">🎯 الهدف:</label>
       <input id="cq-target" type="number" value="${targetScore}" min="1" max="50" style="width:100%;padding:7px;margin:4px 0 10px;background:var(--cq-bg);color:var(--cq-text);border:1px solid var(--cq-border)55;border-radius:6px;font-family:inherit;">
