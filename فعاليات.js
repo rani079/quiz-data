@@ -2,12 +2,12 @@
 'use strict';
 
 // ╔══════════════════════════════════════════════════════════╗
-// ║  🎉 فعاليات الشات v2.1.1 🔒                              ║
+// ║  🎉 فعاليات الشات v2.1.2 🔒                              ║
 // ║  • يعرض ويشغّل 15 مسابقة من مجلد txt/فعاليات فقط ║
 // ║  • يحتوي كل ملف على 200 سؤال مختلف                  ║
 // ╚══════════════════════════════════════════════════════════╝
 
-const VERSION = '2.1.1';
+const VERSION = '2.1.2';
 const BRAND = 'فعاليات';
 const PAGE_SIZE = 15;
 
@@ -713,9 +713,9 @@ const getPage = n => getVisibleGames().slice((n-1)*PAGE_SIZE, n*PAGE_SIZE);
 async function sendGamesPage(n) {
   const pages = getPageCount();
   if (n < 1 || n > pages) return send(`⚠️ الصفحة ${n} غير موجودة`);
-  // 🔔 علامة تنبيه بجانب كل اسم مسابقة في قائمة !م وصفحاتها.
+  // شعار مستقل لكل مسابقة: نستخدم الرمز المحدد لها، ثم نستنتج رمزاً من اسمها عند غيابه.
   const list = getPage(n).map(g =>
-    `🔔 ${g.emoji||'🎯'} ${g.title}${g.custom ? ' ✨' : ''}`
+    `${g.emoji || emojiFor(g.title)} ${g.title}${g.custom ? ' ✨' : ''}`
   ).join('\n');
   await send(`📄 صفحة ${n}/${pages}\n${list}`);
 }
