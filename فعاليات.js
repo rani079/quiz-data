@@ -31,7 +31,6 @@ const GAMES = [
   { key:"رتب الأحداث", title:"رتب الأحداث", eventGame:true, textGame:true, dataFile:"رتب الأحداث.txt", intro:"رتب العناصر بالترتيب الصحيح", emoji:"🗓️" },
   { key:"شفرة الإيموجي", title:"شفرة الإيموجي", eventGame:true, textGame:true, dataFile:"شفرة الإيموجي.txt", intro:"فك الشفرة واكتشف الكلمة", emoji:"🧩" },
   { key:"اقلب الحروف", title:"اقلب الحروف", eventGame:true, textGame:true, dataFile:"اقلب الحروف.txt", intro:"اقرأ الكلمة بعد قلب ترتيب حروفها", emoji:"🔁" },
-  { key:"الصورة الغامضة", title:"الصورة الغامضة", eventGame:true, textGame:true, dataFile:"الصورة الغامضة.txt", intro:"اكتشف الشيء من أوصافه", emoji:"🖼️" },
   { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" }
 ];
 
