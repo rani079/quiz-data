@@ -3,11 +3,11 @@
 
 // ╔══════════════════════════════════════════════════════════╗
 // ║  🎉 فعاليات الشات v2.1.0 🔒                              ║
-// ║  • يعرض ويشغّل 15 مسابقة من مجلد txt/فعاليات فقط ║
+// ║  • يعرض ويشغّل 24 مسابقة من مجلد txt/فعاليات فقط ║
 // ║  • يحتوي كل ملف على 200 سؤال مختلف                  ║
 // ╚══════════════════════════════════════════════════════════╝
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const BRAND = 'فعاليات';
 const PAGE_SIZE = 15;
 
@@ -32,7 +32,18 @@ const GAMES = [
   { key:"شفرة الإيموجي", title:"شفرة الإيموجي", eventGame:true, textGame:true, dataFile:"شفرة الإيموجي.txt", intro:"فك الشفرة واكتشف الكلمة", emoji:"🧩" },
   { key:"اقلب الحروف", title:"اقلب الحروف", eventGame:true, textGame:true, dataFile:"اقلب الحروف.txt", intro:"اقرأ الكلمة بعد قلب ترتيب حروفها", emoji:"🔁" },
   { key:"تحدي العشر ثواني", title:"تحدي العشر ثواني", eventGame:true, textGame:true, dataFile:"تحدي العشر ثواني.txt", timeLimitSeconds:10, intro:"أمامك 10 ثوانٍ للإجابة", emoji:"⏱️" }
-];
+,
+  { key:"مفتاح النجاة", title:"مفتاح النجاة", eventGame:true, textGame:true, dataFile:"مفتاح النجاة.txt", intro:"حل اللغز واختر المفتاح الذي يفتح طريق النجاة", emoji:"🗝️" },
+  { key:"اكتشف الكذبة", title:"اكتشف الكذبة", eventGame:true, textGame:true, dataFile:"اكتشف الكذبة.txt", intro:"ميّز العبارة غير الصحيحة", emoji:"🤥" },
+  { key:"شفرة الأرقام", title:"شفرة الأرقام", eventGame:true, textGame:true, dataFile:"شفرة الأرقام.txt", intro:"اكتشف قاعدة الأرقام وفك الشفرة", emoji:"🔐" },
+  { key:"الطريق الصحيح", title:"الطريق الصحيح", eventGame:true, textGame:true, dataFile:"الطريق الصحيح.txt", intro:"اتبع القرائن واختر الطريق الآمن", emoji:"🧭" },
+  { key:"فك الرموز", title:"فك الرموز", eventGame:true, textGame:true, dataFile:"فك الرموز.txt", intro:"حوّل الرموز إلى كلمة مفهومة", emoji:"🧩" },
+  { key:"قبل وبعد", title:"قبل وبعد", eventGame:true, textGame:true, dataFile:"قبل وبعد.txt", intro:"حدّد أي الحدثين وقع أولاً", emoji:"⏳" },
+  { key:"صاحب الوصف", title:"صاحب الوصف", eventGame:true, textGame:true, dataFile:"صاحب الوصف.txt", intro:"تعرّف إلى الشخصية من وصفها", emoji:"🎭" },
+  { key:"الكلمة المستحيلة", title:"الكلمة المستحيلة", eventGame:true, textGame:true, dataFile:"الكلمة المستحيلة.txt", intro:"اكتشف الكلمة من القيود والتلميحات", emoji:"🔤" },
+  { key:"القرار الأخير", title:"القرار الأخير", eventGame:true, textGame:true, dataFile:"القرار الأخير.txt", intro:"اختر القرار المنطقي بناءً على المعطيات", emoji:"⚖️" },
+  { key:"تحدي الذاكرة الخاطفة", title:"تحدي الذاكرة الخاطفة", eventGame:true, textGame:true, dataFile:"تحدي الذاكرة الخاطفة.txt", intro:"تذكّر العنصر أو الترتيب الصحيح", emoji:"🧠" }
+]
 
 const EMOJI_MAP = {
   'اسلام':'🕌','إسلام':'🕌','دين':'🕌','قران':'📖','قرآن':'📖','القران الكريم - Tanzil':'📖','تفسير':'📖',
